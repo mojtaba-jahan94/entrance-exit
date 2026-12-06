@@ -11,15 +11,28 @@ import { useEffect, useRef } from 'react';
 export function useFocusTrap(isOpen: boolean, onClose: () => void) {
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerElementRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
+
+    // Prevent background page scrolling while modal is open
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
 
     // Capture the element that was focused right before modal opened
     triggerElementRef.current = document.activeElement as HTMLElement | null;
 
     const container = containerRef.current;
-    if (!container) return;
+    if (!container) {
+      return () => {
+        document.body.style.overflow = previousOverflow;
+      };
+    }
 
     // Selector matching all keyboard-focusable interactive elements
     const focusableSelector =
@@ -36,7 +49,7 @@ export function useFocusTrap(isOpen: boolean, onClose: () => void) {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -74,12 +87,13 @@ export function useFocusTrap(isOpen: boolean, onClose: () => void) {
     return () => {
       clearTimeout(focusTimer);
       window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
       // Restore focus to trigger element on modal exit
       if (triggerElementRef.current && typeof triggerElementRef.current.focus === 'function') {
         triggerElementRef.current.focus();
       }
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   return containerRef;
 }

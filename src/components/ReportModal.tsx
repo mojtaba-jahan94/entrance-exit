@@ -6,6 +6,7 @@ import {
   Calendar,
   User as UserIcon,
   CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
 import { AttendanceRecord, LeaveRecord, ShiftConfig } from '../types';
 import {
@@ -16,6 +17,7 @@ import {
 import { calculateMonthlyStats } from '../utils/calculator';
 import { exportMonthToExcelAdvanced } from '../utils/exportEngine';
 import { OfficialReportDocument } from './OfficialReportDocument';
+import { useFocusTrap } from '../utils/useFocusTrap';
 
 interface ReportModalProps {
   isOpen: boolean;
@@ -38,6 +40,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   initialMonth,
   initialPersonnelName = 'کاربر سیستم',
 }) => {
+  const modalRef = useFocusTrap(isOpen, onClose);
   const [selectedYear, setSelectedYear] = useState<number>(initialYear);
   const [selectedMonth, setSelectedMonth] = useState<number>(initialMonth);
   const [personnelName, setPersonnelName] = useState<string>(initialPersonnelName);
@@ -46,6 +49,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   const [showSignatures, setShowSignatures] = useState<boolean>(true);
   const [isExportingExcel, setIsExportingExcel] = useState<boolean>(false);
   const [downloadSuccessMessage, setDownloadSuccessMessage] = useState<string | null>(null);
+  const [downloadErrorMessage, setDownloadErrorMessage] = useState<string | null>(null);
 
   // Sync state if modal opens with different month/year
   const syncKey = isOpen ? `${initialYear}-${initialMonth}-${initialPersonnelName}` : null;
@@ -91,7 +95,8 @@ export const ReportModal: React.FC<ReportModalProps> = ({
 
   const handleExportExcel = async () => {
     try {
-      setIsExportingExcel(true);
+      setDownloadErrorMessage(null);
+    setIsExportingExcel(true);
       const res = await exportMonthToExcelAdvanced(
         records,
         leaves,
@@ -105,7 +110,8 @@ export const ReportModal: React.FC<ReportModalProps> = ({
       setTimeout(() => setDownloadSuccessMessage(null), 4000);
     } catch (err) {
       console.error('Error generating Excel file', err);
-      alert('خطا در صدور فایل اکسل. لطفا دوباره تلاش کنید.');
+      setDownloadErrorMessage('خطا در صدور فایل اکسل. لطفاً دوباره تلاش کنید.');
+      setTimeout(() => setDownloadErrorMessage(null), 5000);
     } finally {
       setIsExportingExcel(false);
     }
@@ -118,9 +124,15 @@ export const ReportModal: React.FC<ReportModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="پیش‌نمایش و صدور کارنامه و گزارش"
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/75 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200 print:static print:bg-white print:p-0 print:overflow-visible print:z-auto"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-[60] flex items-center justify-center p-2 sm:p-4 bg-black/75 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200 print:static print:bg-white print:p-0 print:overflow-visible print:z-auto"
     >
-      <div className="relative w-full max-w-5xl my-auto rounded-[28px] sm:rounded-[36px] bg-[var(--surface)] border border-[var(--border)] shadow-2xl flex flex-col max-h-[94vh] overflow-hidden print:max-w-none print:shadow-none print:border-none print:rounded-none print:bg-white print:overflow-visible print:max-h-none">
+      <div
+        ref={modalRef}
+        className="relative w-full max-w-5xl my-auto rounded-[28px] sm:rounded-[36px] bg-[var(--surface)] border border-[var(--border)] shadow-2xl flex flex-col max-h-[94vh] overflow-hidden print:max-w-none print:shadow-none print:border-none print:rounded-none print:bg-white print:overflow-visible print:max-h-none"
+      >
         {/* Header Controls (Screen Only) */}
         <div className="flex items-center justify-between p-4 sm:p-5 border-b border-[var(--border)] bg-[var(--surface-2)] shrink-0 print:hidden">
           <div className="flex items-center gap-3">
@@ -279,8 +291,14 @@ export const ReportModal: React.FC<ReportModalProps> = ({
         {/* Feedback Alert for download */}
         {downloadSuccessMessage && (
           <div className="bg-[var(--semantic-success)]/15 border-b border-[var(--semantic-success)]/30 text-[var(--semantic-success)] text-xs font-medium px-4 py-2 flex items-center gap-2 print:hidden animate-in fade-in duration-200">
-            <CheckCircle2 className="h-4 w-4" />
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{downloadSuccessMessage}</span>
+          </div>
+        )}
+        {downloadErrorMessage && (
+          <div className="bg-[var(--semantic-danger)]/15 border-b border-[var(--semantic-danger)]/30 text-[var(--semantic-danger)] text-xs font-medium px-4 py-2 flex items-center gap-2 print:hidden animate-in fade-in duration-200">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{downloadErrorMessage}</span>
           </div>
         )}
 

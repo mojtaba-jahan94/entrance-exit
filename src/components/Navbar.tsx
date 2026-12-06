@@ -55,27 +55,40 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
-  const todayStr = useMemo(() => getTodayJalaliString(), []);
+  const [todayStr, setTodayStr] = useState<string>(() => getTodayJalaliString());
   const weekdayName = useMemo(() => getJalaliWeekdayName(todayStr), [todayStr]);
 
-  // Live second clock update
+  // Live second clock and midnight date update
   useEffect(() => {
     const timer = setInterval(() => {
       setLiveTime(getCurrentTimeString(true));
+      const currentToday = getTodayJalaliString();
+      setTodayStr((prev) => (prev === currentToday ? prev : currentToday));
     }, 1000);
     return () => clearInterval(timer);
   }, []);
 
-  // Close user dropdown on outside click
+  // Close user dropdown on outside click or Escape key
   useEffect(() => {
+    if (!isUserMenuOpen) return;
+
     function handleClickOutside(event: MouseEvent) {
       if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
         setIsUserMenuOpen(false);
       }
     }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsUserMenuOpen(false);
+      }
+    }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isUserMenuOpen]);
 
   const displayName = user?.displayName || user?.username || 'همکار گرامی';
 

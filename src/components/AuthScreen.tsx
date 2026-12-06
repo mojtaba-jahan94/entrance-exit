@@ -115,7 +115,7 @@ export const AuthScreen: React.FC = () => {
   };
 
   return (
-    <div className="relative min-h-screen w-full flex items-center justify-center p-4 text-[var(--text-main)] overflow-hidden font-sans">
+    <div className="relative min-h-screen w-full flex items-center justify-center p-4 text-[var(--text-main)] overflow-x-hidden overflow-y-auto font-sans">
       {/* 1. Dynamic Fluid Mesh Background Engine */}
       <LiquidMeshBackground />
 
