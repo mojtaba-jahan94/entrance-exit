@@ -1,4 +1,4 @@
-import { AttendanceRecord, LeaveRecord, ShiftConfig, MonthlyStats } from '../types';
+import { AttendanceRecord, LeaveRecord, ShiftConfig } from '../types';
 import {
   PERSIAN_WEEKDAY_NAMES,
   getDaysInJalaliMonth,

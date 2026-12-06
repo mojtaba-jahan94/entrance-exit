@@ -3,10 +3,9 @@ import { AttendanceRecord, LeaveRecord, ShiftConfig, MonthlyStats } from '../typ
 import {
   toPersianDigits,
   formatMinutesToTimeString,
-  formatMinutesToPersianReadable,
   getTodayJalaliString,
 } from '../utils/jalali';
-import { buildFullMonthRows, FullMonthDayRow } from '../utils/exportEngine';
+import { buildFullMonthRows } from '../utils/exportEngine';
 
 export interface OfficialReportDocumentProps {
   records: AttendanceRecord[];

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Settings,
   User as UserIcon,
@@ -124,12 +124,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const [saveNotice, setSaveNotice] = useState<string>('');
 
   // Sync state with upstream config prop
-  useEffect(() => {
+  const [prevConfig, setPrevConfig] = useState(config);
+  if (prevConfig !== config) {
+    setPrevConfig(config);
     setFormData(config);
     setOvertimeMultiplierStr(config.overtimeMultiplier !== undefined ? String(config.overtimeMultiplier) : '1.4');
     setHolidayMultiplierStr(config.holidayMultiplier !== undefined ? String(config.holidayMultiplier) : '1.8');
     setHourlyRateStr(config.hourlyRateToman ? String(config.hourlyRateToman) : '0');
-  }, [config]);
+  }
 
   // Track Unsaved Changes
   const hasUnsavedChanges = useMemo(() => {

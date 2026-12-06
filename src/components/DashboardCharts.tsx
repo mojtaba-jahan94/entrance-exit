@@ -32,7 +32,6 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
   selectedYear,
   selectedMonth,
 }) => {
-  const [hoveredRecord, setHoveredRecord] = useState<AttendanceRecord | null>(null);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   // Live timer tick every second for smooth live clock and real-time progress
@@ -327,14 +326,8 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
                     <div
                       key={r.id || r.date}
                       className="flex-1 h-full flex items-end justify-center group relative cursor-pointer"
-                      onMouseEnter={() => {
-                        setHoveredRecord(r);
-                        setHoveredIndex(index);
-                      }}
-                      onMouseLeave={() => {
-                        setHoveredRecord(null);
-                        setHoveredIndex(null);
-                      }}
+                      onMouseEnter={() => setHoveredIndex(index)}
+                      onMouseLeave={() => setHoveredIndex(null)}
                     >
                       {/* Styled Floating Tooltip: rounded-lg, clean padding, subtle border, readable contrast */}
                       {hoveredIndex === index && (

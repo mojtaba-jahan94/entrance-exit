@@ -19,14 +19,14 @@ import {
 import { setCorsHeaders, sendJson, parseRequestBody } from '../_lib/response.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  setCorsHeaders(res);
+  setCorsHeaders(res, req);
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
   if (req.method !== 'POST') {
-    return sendJson(res, 405, { success: false, error: 'Method not allowed' });
+    return sendJson(res, 405, { success: false, error: 'Method not allowed' }, req);
   }
 
   const { url } = getTursoEnv();
@@ -34,7 +34,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return sendJson(res, 400, {
       success: false,
       error: 'پایگاه داده سرور در حال حاضر در دسترس نیست. لطفاً دقایقی دیگر مجدداً تلاش نمایید.',
-    });
+    }, req);
   }
 
   try {
@@ -45,7 +45,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return sendJson(res, 400, {
         success: false,
         error: 'لطفاً نام کاربری و رمز عبور را وارد کنید.',
-      });
+      }, req);
     }
 
     const cleanUsername = String(username).trim().toLowerCase();
@@ -102,7 +102,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return sendJson(res, 401, {
         success: false,
         error: 'نام کاربری یا رمز عبور اشتباه است.',
-      });
+      }, req);
     }
 
     // 4. Verify password
@@ -115,7 +115,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return sendJson(res, 401, {
         success: false,
         error: 'نام کاربری یا رمز عبور اشتباه است.',
-      });
+      }, req);
     }
 
     // 5. Successful login: reset user counter only (not IP counter)
@@ -142,13 +142,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         createdAt: user.created_at,
         lastLoginAt: new Date().toISOString(),
       },
-    });
+    }, req);
   } catch (err: unknown) {
     console.error('Login error:', err);
     // Fail closed: reject request with generic 500 on database or rate limit failure
     return sendJson(res, 500, {
       success: false,
       error: 'خطای داخلی سرور در پردازش درخواست ورود.',
-    });
+    }, req);
   }
 }

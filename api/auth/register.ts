@@ -18,14 +18,14 @@ import {
 import { setCorsHeaders, sendJson, parseRequestBody } from '../_lib/response.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  setCorsHeaders(res);
+  setCorsHeaders(res, req);
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
   if (req.method !== 'POST') {
-    return sendJson(res, 405, { success: false, error: 'Method not allowed' });
+    return sendJson(res, 405, { success: false, error: 'Method not allowed' }, req);
   }
 
   const { url } = getTursoEnv();
@@ -33,7 +33,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return sendJson(res, 400, {
       success: false,
       error: 'پایگاه داده سرور در حال حاضر در دسترس نیست. لطفاً دقایقی دیگر مجدداً تلاش نمایید.',
-    });
+    }, req);
   }
 
   try {
@@ -79,21 +79,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return sendJson(res, 400, {
         success: false,
         error: 'نام کاربری باید حداقل ۳ کاراکتر باشد.',
-      });
+      }, req);
     }
 
     if (!displayName || typeof displayName !== 'string' || displayName.trim().length < 2) {
       return sendJson(res, 400, {
         success: false,
         error: 'نام و نام خانوادگی باید حداقل ۲ کاراکتر باشد.',
-      });
+      }, req);
     }
 
     if (!password || typeof password !== 'string' || password.length < 6) {
       return sendJson(res, 400, {
         success: false,
         error: 'رمز عبور باید حداقل ۶ کاراکتر باشد.',
-      });
+      }, req);
     }
 
     const cleanUsername = username.trim().toLowerCase();
@@ -105,7 +105,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return sendJson(res, 409, {
         success: false,
         error: 'این نام کاربری قبلاً ثبت شده است. لطفاً نام دیگری انتخاب کنید.',
-      });
+      }, req);
     }
 
     // Hash password securely with bcrypt
@@ -138,12 +138,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         displayName: cleanDisplayName,
         createdAt: new Date().toISOString(),
       },
-    });
+    }, req);
   } catch (err: unknown) {
     console.error('Registration error:', err);
     return sendJson(res, 500, {
       success: false,
       error: 'خطای داخلی سرور در ثبت‌نام کاربر.',
-    });
+    }, req);
   }
 }

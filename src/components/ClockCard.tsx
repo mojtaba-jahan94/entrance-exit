@@ -54,18 +54,25 @@ export const ClockCard: React.FC<ClockCardProps> = ({
   const isCheckedOut = Boolean(todayRecord && todayRecord.checkIn && todayRecord.checkOut);
 
   // Sync default break if day changes or config updates
-  useEffect(() => {
-    if (todayRecord?.breakMinutes !== undefined && todayRecord.breakMinutes > 0) {
-      setBreakMinutesInput(todayRecord.breakMinutes);
-    } else {
-      setBreakMinutesInput(isThursday ? 0 : config.defaultBreakMinutes ?? 30);
-    }
-  }, [todayRecord?.breakMinutes, isThursday, config.defaultBreakMinutes]);
+  const resolvedDefaultBreak =
+    todayRecord?.breakMinutes !== undefined && todayRecord.breakMinutes > 0
+      ? todayRecord.breakMinutes
+      : isThursday
+      ? 0
+      : config.defaultBreakMinutes ?? 30;
+  const [prevResolvedBreak, setPrevResolvedBreak] = useState<number>(resolvedDefaultBreak);
+  if (prevResolvedBreak !== resolvedDefaultBreak) {
+    setPrevResolvedBreak(resolvedDefaultBreak);
+    setBreakMinutesInput(resolvedDefaultBreak);
+  }
+
+  if ((!isCheckedIn || !todayRecord?.checkIn) && elapsedSeconds !== 0) {
+    setElapsedSeconds(0);
+  }
 
   // Live timer tick if checked in
   useEffect(() => {
     if (!isCheckedIn || !todayRecord?.checkIn) {
-      setElapsedSeconds(0);
       return;
     }
 

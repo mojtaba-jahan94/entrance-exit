@@ -4,14 +4,14 @@ import { authenticateRequest, verifyPassword, hashPassword, generateToken } from
 import { setCorsHeaders, sendJson, parseRequestBody } from '../_lib/response.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  setCorsHeaders(res);
+  setCorsHeaders(res, req);
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
   if (req.method !== 'POST') {
-    return sendJson(res, 405, { success: false, error: 'Method not allowed' });
+    return sendJson(res, 405, { success: false, error: 'Method not allowed' }, req);
   }
 
   const { url } = getTursoEnv();
@@ -19,7 +19,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return sendJson(res, 400, {
       success: false,
       error: 'دیتابیس متصل نیست.',
-    });
+    }, req);
   }
 
   try {
@@ -28,7 +28,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return sendJson(res, auth.status, {
         success: false,
         error: auth.error,
-      });
+      }, req);
     }
 
     const user = auth.user;
@@ -40,14 +40,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return sendJson(res, 400, {
         success: false,
         error: 'لطفاً رمز عبور فعلی و رمز عبور جدید را وارد نمایید.',
-      });
+      }, req);
     }
 
     if (newPassword.length < 6) {
       return sendJson(res, 400, {
         success: false,
         error: 'رمز عبور جدید باید حداقل ۶ کاراکتر باشد.',
-      });
+      }, req);
     }
 
     const isMatch = await verifyPassword(currentPassword, user.password_hash);
@@ -55,7 +55,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return sendJson(res, 400, {
         success: false,
         error: 'رمز عبور فعلی نادرست است.',
-      });
+      }, req);
     }
 
     const newHash = await hashPassword(newPassword);
@@ -74,12 +74,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       success: true,
       message: 'رمز عبور با موفقیت به‌روزرسانی شد.',
       token: newToken,
-    });
+    }, req);
   } catch (err: unknown) {
     console.error('Change password error:', err);
     return sendJson(res, 500, {
       success: false,
       error: 'خطای داخلی سرور در تغییر رمز عبور.',
-    });
+    }, req);
   }
 }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import {
   X,
   Calendar,
@@ -104,11 +104,9 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
   }, [year]);
 
   // Adjust day if selected month has fewer days
-  useEffect(() => {
-    if (day > daysInCurrentMonth) {
-      setDay(daysInCurrentMonth);
-    }
-  }, [daysInCurrentMonth, day]);
+  if (day > daysInCurrentMonth) {
+    setDay(daysInCurrentMonth);
+  }
 
   const dateStr = formatJalaliDate(year, month, day);
   const weekdayIdx = getJalaliWeekdayIndex(dateStr);
@@ -116,8 +114,16 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
   const isFriday = weekdayIdx === 6;
 
   // Initialize or reset form when modal opens or initialRecord changes
-  useEffect(() => {
-    if (!isOpen) return;
+  const [prevModalSync, setPrevModalSync] = useState<{
+    isOpen: boolean;
+    initialRecord: ManualEntryModalProps['initialRecord'];
+  }>({ isOpen: false, initialRecord: undefined });
+
+  if (
+    isOpen &&
+    (!prevModalSync.isOpen || prevModalSync.initialRecord !== initialRecord)
+  ) {
+    setPrevModalSync({ isOpen: true, initialRecord });
 
     let initY = curY;
     let initM = curM;
@@ -188,7 +194,9 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
       status: initStatus,
       note: initNote,
     });
-  }, [isOpen, initialRecord, curY, curM, curD, existingRecords]);
+  } else if (!isOpen && prevModalSync.isOpen) {
+    setPrevModalSync({ isOpen: false, initialRecord });
+  }
 
   // Form dirty status
   const isDirty = useMemo(() => {
@@ -324,7 +332,7 @@ export const ManualEntryModal: React.FC<ManualEntryModalProps> = ({
           balanceMinutes: null,
           targetCheckOutText: metrics.targetCheckOut ? toPersianDigits(metrics.targetCheckOut) : null,
         };
-      } catch (err) {
+      } catch {
         return {
           isValid: false,
           isInProgress: false,

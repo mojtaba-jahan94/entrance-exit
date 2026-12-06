@@ -4,20 +4,20 @@ import { authenticateRequest } from '../_lib/auth.js';
 import { setCorsHeaders, sendJson, parseRequestBody } from '../_lib/response.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  setCorsHeaders(res);
+  setCorsHeaders(res, req);
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
   if (req.method !== 'POST') {
-    return sendJson(res, 405, { success: false, error: 'Method not allowed' });
+    return sendJson(res, 405, { success: false, error: 'Method not allowed' }, req);
   }
 
   try {
     const auth = await authenticateRequest(req);
     if (!auth.success) {
-      return sendJson(res, auth.status, { success: false, error: auth.error });
+      return sendJson(res, auth.status, { success: false, error: auth.error }, req);
     }
 
     const body = await parseRequestBody<{
@@ -36,7 +36,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return sendJson(res, 400, {
         success: false,
         error: 'درخواست نامعتبر است. لطفاً صفحه را بارگذاری مجدد نمایید.',
-      });
+      }, req);
     }
 
     const validMode = storageMode === 'cloud_encrypted' ? 'cloud_encrypted' : 'local';
@@ -55,7 +55,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         error: 'conflict',
         currentVersion: result.currentVersion,
         message: 'روی دستگاه دیگری داده‌ی جدیدتری ذخیره شده است.',
-      });
+      }, req);
     }
 
     if (result.success) {
@@ -65,18 +65,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         updatedAt: result.updatedAt,
         storageMode: validMode,
         message: 'همگام‌سازی با موفقیت انجام شد.',
-      });
+      }, req);
     }
 
     return sendJson(res, 500, {
       success: false,
       error: 'خطای داخلی سرور در ذخیره‌سازی داده‌های ابری.',
-    });
+    }, req);
   } catch (err: unknown) {
     console.error('Sync save error:', err);
     return sendJson(res, 500, {
       success: false,
       error: 'خطای داخلی سرور در ذخیره‌سازی داده‌های ابری.',
-    });
+    }, req);
   }
 }

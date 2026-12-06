@@ -35,11 +35,16 @@ export function LoadingProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Whenever auth resolves to unauthenticated, immediately clear any pending requests
-  useEffect(() => {
+  const [prevAuthState, setPrevAuthState] = useState({ isAuthLoading, isAuthenticated });
+  if (
+    prevAuthState.isAuthLoading !== isAuthLoading ||
+    prevAuthState.isAuthenticated !== isAuthenticated
+  ) {
+    setPrevAuthState({ isAuthLoading, isAuthenticated });
     if (!isAuthLoading && !isAuthenticated) {
       setActiveRequests(0);
     }
-  }, [isAuthLoading, isAuthenticated]);
+  }
 
   const showLoader = useCallback((msg?: React.ReactNode) => {
     if (msg) setMessage(msg);
@@ -115,6 +120,7 @@ export function LoadingProvider({ children }: { children: ReactNode }) {
   );
 }
 
+// oxlint-disable-next-line react/only-export-components
 export function usePageLoading(): LoadingContextType {
   const context = useContext(LoadingContext);
   if (!context) {

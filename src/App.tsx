@@ -193,44 +193,49 @@ function DashboardApp() {
     [storageMode, syncDataToCloud]
   );
 
-  // Initialize and load data scoped to current user
-  useEffect(() => {
-    if (!userId) return;
-
-    // Load local data first
-    const initial = initializeSampleDataIfEmpty(userId);
-    setRecords(initial.records);
-    setLeaves(initial.leaves);
-    setConfig(initial.config);
-
-    // If user has cloud sync enabled, attempt to load cloud data if local was default or empty
-    if (storageMode === 'cloud_encrypted') {
-      loadDataFromCloud()
-        .then((cloudData) => {
-          if (cloudData && cloudData.records && cloudData.records.length > 0) {
-            setRecords(cloudData.records);
-            saveAttendanceRecords(cloudData.records, userId);
-            if (cloudData.leaves) {
-              setLeaves(cloudData.leaves);
-              saveLeaveRecords(cloudData.leaves, userId);
-            }
-            if (cloudData.config) {
-              setConfig(cloudData.config);
-              saveShiftConfig(cloudData.config, userId);
-            }
-          }
-          setCloudSyncError(null);
-        })
-        .catch((e) => {
-          console.warn('Cloud initial load notice:', e);
-          setCloudSyncError('خطا در دریافت اطلاعات از سرور ابری. داده‌های محلی بارگذاری شدند.');
-        })
-        .finally(() => {
-          setIsDataLoading(false);
-        });
-    } else {
-      setIsDataLoading(false);
+  // Initialize local data synchronously when userId changes
+  const [prevInitKey, setPrevInitKey] = useState<string | null>(null);
+  const currentInitKey = userId ? `${userId}:${storageMode}` : null;
+  if (currentInitKey !== prevInitKey) {
+    setPrevInitKey(currentInitKey);
+    if (userId) {
+      const initial = initializeSampleDataIfEmpty(userId);
+      setRecords(initial.records);
+      setLeaves(initial.leaves);
+      setConfig(initial.config);
+      if (storageMode !== 'cloud_encrypted') {
+        setIsDataLoading(false);
+      }
     }
+  }
+
+  // Load cloud data if user has cloud sync enabled
+  useEffect(() => {
+    if (!userId || storageMode !== 'cloud_encrypted') return;
+
+    loadDataFromCloud()
+      .then((cloudData) => {
+        if (cloudData && cloudData.records && cloudData.records.length > 0) {
+          setRecords(cloudData.records);
+          saveAttendanceRecords(cloudData.records, userId);
+          if (cloudData.leaves) {
+            setLeaves(cloudData.leaves);
+            saveLeaveRecords(cloudData.leaves, userId);
+          }
+          if (cloudData.config) {
+            setConfig(cloudData.config);
+            saveShiftConfig(cloudData.config, userId);
+          }
+        }
+        setCloudSyncError(null);
+      })
+      .catch((e) => {
+        console.warn('Cloud initial load notice:', e);
+        setCloudSyncError('خطا در دریافت اطلاعات از سرور ابری. داده‌های محلی بارگذاری شدند.');
+      })
+      .finally(() => {
+        setIsDataLoading(false);
+      });
   }, [userId, storageMode, loadDataFromCloud]);
 
   // Non-blocking retry handler for cloud sync

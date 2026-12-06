@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   X,
   Coffee,
@@ -236,8 +236,16 @@ export const LeaveModal: React.FC<LeaveModalProps> = ({
   };
 
   // BUG-02: Synchronize modal form with passed editingLeave prop
-  useEffect(() => {
-    if (!isOpen) return;
+  const [prevLeaveSync, setPrevLeaveSync] = useState<{
+    isOpen: boolean;
+    editingLeave: LeaveModalProps['editingLeave'];
+  }>({ isOpen: false, editingLeave: undefined });
+
+  if (
+    isOpen &&
+    (!prevLeaveSync.isOpen || prevLeaveSync.editingLeave !== editingLeave)
+  ) {
+    setPrevLeaveSync({ isOpen: true, editingLeave });
     if (editingLeave) {
       if ('id' in editingLeave && editingLeave.id && 'reason' in editingLeave) {
         handleStartEdit(editingLeave as LeaveRecord);
@@ -256,7 +264,9 @@ export const LeaveModal: React.FC<LeaveModalProps> = ({
       setIsAdding(false);
       setEditingLeaveId(null);
     }
-  }, [isOpen, editingLeave]);
+  } else if (!isOpen && prevLeaveSync.isOpen) {
+    setPrevLeaveSync({ isOpen: false, editingLeave });
+  }
 
   const selectedDateStr = formatJalaliDate(year, month, day);
   const selectedWeekdayIdx = getJalaliWeekdayIndex(selectedDateStr);

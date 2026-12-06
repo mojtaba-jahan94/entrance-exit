@@ -72,22 +72,20 @@ export const PageLoader: React.FC<PageLoaderProps> = ({
 }) => {
   const [shouldRender, setShouldRender] = useState<boolean>(isLoading);
 
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
+  if (isLoading && !shouldRender) {
+    setShouldRender(true);
+  }
 
-    if (isLoading) {
-      setShouldRender(true);
-    } else {
-      // 0.4s fade-out transition before unmounting from DOM
-      timer = setTimeout(() => {
-        if (!keepMounted) {
-          setShouldRender(false);
-        }
-      }, 400);
-    }
+  useEffect(() => {
+    if (isLoading || keepMounted) return;
+
+    // 0.4s fade-out transition before unmounting from DOM
+    const timer = setTimeout(() => {
+      setShouldRender(false);
+    }, 400);
 
     return () => {
-      if (timer) clearTimeout(timer);
+      clearTimeout(timer);
     };
   }, [isLoading, keepMounted]);
 

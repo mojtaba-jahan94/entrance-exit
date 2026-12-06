@@ -6,9 +6,6 @@ import {
   Calendar,
   User as UserIcon,
   CheckCircle2,
-  Download,
-  Eye,
-  SlidersHorizontal,
 } from 'lucide-react';
 import { AttendanceRecord, LeaveRecord, ShiftConfig } from '../types';
 import {
@@ -19,7 +16,6 @@ import {
 import { calculateMonthlyStats } from '../utils/calculator';
 import { exportMonthToExcelAdvanced } from '../utils/exportEngine';
 import { OfficialReportDocument } from './OfficialReportDocument';
-import { LiquidGlassCard } from './LiquidGlassCard';
 
 interface ReportModalProps {
   isOpen: boolean;
@@ -52,15 +48,18 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   const [downloadSuccessMessage, setDownloadSuccessMessage] = useState<string | null>(null);
 
   // Sync state if modal opens with different month/year
-  React.useEffect(() => {
-    if (isOpen) {
-      setSelectedYear(initialYear);
-      setSelectedMonth(initialMonth);
-      if (initialPersonnelName) {
-        setPersonnelName(initialPersonnelName);
-      }
+  const syncKey = isOpen ? `${initialYear}-${initialMonth}-${initialPersonnelName}` : null;
+  const [prevSyncKey, setPrevSyncKey] = useState<string | null>(syncKey);
+  if (syncKey !== null && prevSyncKey !== syncKey) {
+    setPrevSyncKey(syncKey);
+    setSelectedYear(initialYear);
+    setSelectedMonth(initialMonth);
+    if (initialPersonnelName) {
+      setPersonnelName(initialPersonnelName);
     }
-  }, [isOpen, initialYear, initialMonth, initialPersonnelName]);
+  } else if (syncKey === null && prevSyncKey !== null) {
+    setPrevSyncKey(null);
+  }
 
   const selectedMonthName = PERSIAN_MONTH_NAMES[selectedMonth - 1] || '';
 

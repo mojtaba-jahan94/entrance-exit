@@ -4,14 +4,14 @@ import { authenticateRequest } from '../_lib/auth.js';
 import { setCorsHeaders, sendJson } from '../_lib/response.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  setCorsHeaders(res);
+  setCorsHeaders(res, req);
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
   if (req.method !== 'GET') {
-    return sendJson(res, 405, { success: false, error: 'Method not allowed' });
+    return sendJson(res, 405, { success: false, error: 'Method not allowed' }, req);
   }
 
   const { url } = getTursoEnv();
@@ -19,7 +19,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return sendJson(res, 401, {
       success: false,
       error: 'دیتابیس متصل نیست.',
-    });
+    }, req);
   }
 
   try {
@@ -28,7 +28,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return sendJson(res, auth.status, {
         success: false,
         error: auth.error,
-      });
+      }, req);
     }
 
     const user = auth.user;
@@ -41,12 +41,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         createdAt: user.created_at,
         lastLoginAt: user.last_login_at,
       },
-    });
+    }, req);
   } catch (err: unknown) {
     console.error('Auth verification error:', err);
     return sendJson(res, 500, {
       success: false,
       error: 'خطای داخلی سرور در بررسی اطلاعات حساب کاربری.',
-    });
+    }, req);
   }
 }

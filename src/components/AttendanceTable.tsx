@@ -20,13 +20,11 @@ import {
   Minus,
   CalendarOff,
   Search,
-  Check,
 } from 'lucide-react';
 import { AttendanceRecord, ShiftConfig, LeaveRecord } from '../types';
 import { LiquidGlassCard } from './LiquidGlassCard';
 import {
   PERSIAN_MONTH_NAMES,
-  PERSIAN_WEEKDAY_NAMES,
   toPersianDigits,
   formatMinutesToTimeString,
   formatMinutesToPersianReadable,
@@ -209,7 +207,7 @@ export const AttendanceTable: React.FC<AttendanceTableProps> = ({
   );
   const incompleteCount = useMemo(
     () => baseItems.filter((r) => r.checkIn && !r.checkOut && r.date < todayStr).length,
-    [baseItems]
+    [baseItems, todayStr]
   );
 
   // Column totals of filtered items
